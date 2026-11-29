@@ -17,6 +17,8 @@ This repository is a reproducible pipeline for the **main College Station campus
    practical envelope.
 6. **Portfolios:** least land, least cost, maximum output and grid-limited, each scored hour by hour
    against the FY2026 campus load.
+7. **Explorer and Claude:** a web page to build portfolios with a slider, or by asking Claude in plain
+   language through an MCP server over the same data ([Claude harness](#claude-harness-harness)).
 
 Everything runs for **two LiDAR surveys kept separate**: 2017 (USGS 3DEP) and 2025 (TNRIS StratMap).
 
@@ -39,6 +41,8 @@ unzip solar_data.zip
 
 # 4. interactive explorer
 ./serve.sh              # then open http://localhost:8000  (Ctrl+C to stop; ./serve.sh 8080 for another port)
+# or, with the Ask Claude box (needs Claude Code and a Claude login):
+python harness/web_server.py --model sonnet
 ```
 
 To run a single step without activating the env, use `./run.sh scripts/<step>.py --vintage 2025`.
@@ -51,6 +55,7 @@ python run_all.py                  # with `conda activate solar`; or: python run
 C:\Users\<you>\anaconda3\envs\solar\python.exe run_all.py      # without activating the env
 python run_all.py --dry-run        # list the steps only
 python -m http.server 8000 --bind 127.0.0.1 -d webapp           # instead of ./serve.sh
+python harness/web_server.py --model sonnet                     # or this, with Ask Claude
 ```
 
 ### What is in `solar_data.zip` (not in git)
@@ -126,6 +131,8 @@ external dependencies: Leaflet and Chart.js are vendored, and the basemap is our
   with on-campus use and export; selected-site table with CSV download.
 - **Toggles:** LiDAR year, campus-use scenario, land types, Polo Fields, east-west roofs, fixed / tracker,
   $/W per land type.
+- **Ask Claude** (when served by `harness/web_server.py`): type a request the slider cannot express; Claude's
+  portfolio is drawn with the same map, numbers and table. See [Asking from the web page](#asking-from-the-web-page).
 
 `webapp/model.js` re-implements `11_portfolios.py`, and its results match the Python portfolios. Data:
 `scripts/12_build_webapp.py` writes `webapp/data/`, which is not in git and is rebuilt by `run_all.sh` / `run_all.py`.
