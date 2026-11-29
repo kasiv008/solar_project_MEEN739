@@ -57,14 +57,14 @@
         <div class="row between"><span class="label">By land type</span>
           <select id="barMetric">
             <option value="kwh">Energy (GWh/yr)</option><option value="kwdc">Capacity (MWdc)</option>
-            <option value="area">Built area (ha)</option><option value="capex">Capex ($M, placeholder)</option>
+            <option value="area">Built area (ha)</option><option value="capex">Capex ($M)</option>
             <option value="sites">Sites</option>
           </select></div>
         <div class="chartbox short"><canvas id="bars"></canvas></div>
       </div>
 
       <div class="card">
-        <span class="label">Capex by component (placeholder cost model)</span>
+        <span class="label">Capex by component (cost model v2)</span>
         <div class="chartbox short"><canvas id="capexParts"></canvas></div>
         <p class="hint" id="capexHint"></p>
       </div>
@@ -80,7 +80,7 @@
         <div class="row between"><span class="label">Selected sites</span><button class="ghost" id="csv">Download CSV</button></div>
         <div class="tablewrap"><table id="table"><thead><tr><th>Site</th><th>Type</th><th>Design</th><th>kWdc</th><th>MWh/yr</th><th>$/W</th><th>¢/kWh</th></tr></thead><tbody></tbody></table></div>
       </div>
-      <p class="foot">Energy: PySAM PVWatts v8 per site with LiDAR shading, College Station TMY. Costs: base $/W (NREL/LBNL benchmark placeholders) × economies of scale + site adders (height, re-roof, garage structure, interconnection, site prep) - all placeholders, editable above. Campus load: purchased + CHP (EIA-923), FY2026 estimate; CHP held at its 2025 output.</p>
+      <p class="foot">Energy: PySAM PVWatts v8 per site with LiDAR shading, College Station TMY. Costs: base $/W (benchmarked Nov 2026 against DOE, Berkeley Lab and SEIA data) × economies of scale + site adders (height, re-roof, garage structure, interconnection, site prep; estimates), all editable above. 2026 $, before incentives. Campus load: purchased + CHP (EIA-923), FY2026 estimate; CHP held at its 2025 output.</p>
     </aside>
   </main>
 

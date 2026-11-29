@@ -44,6 +44,15 @@ unzip solar_data.zip
 To run a single step without activating the env, use `./run.sh scripts/<step>.py --vintage 2025`.
 `run.sh` finds `<conda base>/envs/solar`; set `SOLAR_ENV=/path/to/env` if your env lives somewhere else.
 
+**Windows.** `run.sh` / `run_all.sh` expect a Linux/macOS env layout (`envs/solar/bin/python`) and fail on
+Windows. Use the cross-platform runner with the env's Python instead (takes ~18 min on a laptop):
+```bash
+python run_all.py                  # with `conda activate solar`; or: python run_all.py 2025   for one vintage
+C:\Users\<you>\anaconda3\envs\solar\python.exe run_all.py      # without activating the env
+python run_all.py --dry-run        # list the steps only
+python -m http.server 8000 --bind 127.0.0.1 -d webapp           # instead of ./serve.sh
+```
+
 ### What is in `solar_data.zip` (not in git)
 | Path | Content | Size |
 |---|---|---|
@@ -95,7 +104,8 @@ To inspect a single roof (imagery, height, roughness, tilt, usable area):
 | Portfolio B, 10 % at least cost | 40 | 65 | 10 % (38 ha of open land, incl. Polo Fields) |
 | Portfolio D, grid-limited (export ≤ 5 %) | 106 | 163 | 25 % |
 
-Costs are **placeholders** (cost model v2 below; `config/sam_defaults.json` → `costs`).
+Costs are benchmarked against public cost data (cost model v2 below; `config/sam_defaults.json` → `costs`;
+sources in `Team4_Cost_Basis.xlsx`).
 
 ---
 
@@ -118,7 +128,7 @@ external dependencies: Leaflet and Chart.js are vendored, and the basemap is our
   $/W per land type.
 
 `webapp/model.js` re-implements `11_portfolios.py`, and its results match the Python portfolios. Data:
-`scripts/12_build_webapp.py` writes `webapp/data/`, which is not in git and is rebuilt by `run_all.sh`.
+`scripts/12_build_webapp.py` writes `webapp/data/`, which is not in git and is rebuilt by `run_all.sh` / `run_all.py`.
 Settings can go in the URL, e.g. `http://localhost:8000/#strategy=optimal&target=20&vintage=2017`.
 
 ## Pipeline
@@ -161,12 +171,16 @@ Steps 03–09 and 11 take `--vintage 2017|2025` and write only to `data/interim/
 | `ground_fixed` / `ground_tracker` | open land | driven piles, fencing, site prep | ground |
 
 ### Cost model v2 (`scripts/costs.py`, mirrored in `webapp/model.js`)
-`capex = kWdc × 1000 × base $/W × size factor + adders`. **All values are placeholders** (plausible orders of
-magnitude, not from a cited source); edit them in `config/sam_defaults.json` → `costs.model` or live on the web page.
+`capex = kWdc × 1000 × base $/W × size factor + adders`, in 2026 $ before incentives. Base $/W and O&M were
+benchmarked in Nov 2026 against DOE, Berkeley Lab, SEIA and NREL figures and against built programs (San Antonio,
+University of Michigan, Massachusetts canopies); the sources and a low and a high set are in `Team4_Cost_Basis.xlsx`
+and in `costs._evidence`. The adders are engineering allowances, not individually sourced. With them the all-in
+$/W of roofs, parking canopies and open land falls inside the range of real projects. Edit them in
+`config/sam_defaults.json` → `costs.model` or live on the web page.
 
 | Component | Applies to | Default | Driven by |
 |---|---|---|---|
-| Base $/Wdc | all | roof 1.90, carport/garage 2.80, ground fixed 1.45, tracker 1.60 (team's NREL/LBNL benchmark placeholders) | mount type |
+| Base $/Wdc | all | roof 2.05, carport/garage 2.80, ground fixed 1.45, tracker 1.60 (low set 1.85 / 2.40 / 1.30 / 1.42, high set 2.25 / 3.30 / 1.70 / 1.85) | mount type |
 | Size factor `(kWdc/ref)^-0.10`, clipped 0.85–1.6 | all | ref: roof and carport 500 kW, garage 1 MW, ground 5 MW | site kWdc |
 | Height / crane | roofs, garages | +$0.005/W per m above 12 m | `height_m` |
 | Re-roof remove-and-reinstall | roofs | +$0.20/W if building ≥ 20 yr | building age (roof-age proxy) |
@@ -176,12 +190,30 @@ magnitude, not from a cited source); edit them in `config/sam_defaults.json` →
 | Per-site project cost | every site | $25k (design, permits, interconnection study, commissioning) | number of sites: favours fewer, larger sites |
 
 **Number of sites.** *Least land* takes sites largest-energy first within each land type, which gives the
-minimum number of buildings for a target (71 roofs for 10 %, vs 107 cheapest-first and 149 by kWh/m²).
+minimum number of buildings for a target (71 roofs for 10 %, vs 104 sites cheapest-first and 149 by kWh/m²).
 *Least cost* and *Optimal* favour fewer sites through the per-site project cost and the size factor.
 `config/sam_defaults.json` → `portfolio.min_site_kwdc` (and the page's Assumptions panel) drops roofs,
 garages and lots below a minimum project size; the default 0 keeps all.
 
-O&M is per kW by mount type. `LCOE = (capex × CRF + O&M) / (kWh × 0.956)`, with CRF 0.0782 (6 %, 25 yr).
+O&M is per kW by mount type: roofs and canopies 30, ground fixed 15, tracker 17 $/kWdc-yr.
+`LCOE = (capex × CRF + O&M) / (kWh × 0.956)`, with CRF 0.0782 (6 %, 25 yr). The 30 % ITC figures are a
+sensitivity only: under the 2025 budget law, a project that had not begun construction by 4 Jul 2026 earns the
+credit only if it is in service by 31 Dec 2027.
+
+**2025 results with these costs** (`outputs/2025/portfolios/summary.csv`; no tax credit, 6 %, 25 yr):
+
+| Portfolio (10 % of campus use, 65 GWh/yr) | Sites | Capex $M | LCOE ¢/kWh | Payback at 10 ¢/kWh, yr |
+|---|---|---|---|---|
+| A least land | 71 | 105.4 | 15.6 | 21.0 |
+| B least cost | 4 | 59.1 | 8.5 | 10.1 |
+| B1 least cost, without Polo Fields | 13 | 69.7 | 9.8 | 11.9 |
+| B0 least cost, no open land | 104 | 104.6 | 15.4 | 20.5 |
+| C maximum output, all sites (304 GWh/yr) | 408 | 497.1 | 15.1 | 19.6 |
+| D grid-limited, export ≤ 5 % (163 GWh/yr) | 74 | 192.5 | 11.0 | 13.6 |
+
+Compared with the v2 placeholders, roof-heavy portfolios (A, B0, C0) cost 1.5–1.8 ¢/kWh more and pay back
+3–3.5 years later (roof base 1.90 → 2.05 $/W, roof and canopy O&M 18–20 → 30 $/kWdc-yr); open-land portfolios
+(B, B1) are unchanged, so the gap between open land and roofs widens.
 
 ## Feeding PySAM (PVWatts v8)
 One row of `outputs/<v>/roof_sections.csv` (or `parking_sections.csv`) is one PVWatts system:
@@ -208,4 +240,4 @@ The proposal's "486 GWh campus use" is purchased electricity only. CHP output ha
 - **LiDAR dates:** the 2017 LiDAR (not 2019, as the progress report says) misses 21 roofs built since then; the 2025 run estimates 11 roofs with no building points.
 - **Tree shading:** both surveys are leaf-off (January), so deciduous tree shading is under-estimated. Live oaks are evergreen.
 - **Open land:** an upper bound. The policy screen removes parks, rec fields, golf, gardens and research farmland, but not future building sites, which no public layer shows.
-- **Costs:** placeholders. There is also no public hourly campus load, so the load shape is a flat or cooling-driven proxy calibrated to annual totals.
+- **Costs:** base $/W and O&M are public benchmarks, not quotes, and the site adders are allowances checked only in total. There is also no public hourly campus load, so the load shape is a flat or cooling-driven proxy calibrated to annual totals.

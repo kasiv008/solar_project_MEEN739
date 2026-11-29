@@ -114,7 +114,7 @@
     ["MV ductbank $/m (× dist. to substation)", ["interconnection", "mv_usd_per_m"], 50],
     ["Site prep & fencing $/m² (open land)", ["siteprep", "usd_per_m2"], 0.5],
   ];
-  A.push(`<span style="grid-column:1/-1;margin-top:4px;font-weight:600">Cost model v2 (placeholders)</span>`);
+  A.push(`<span style="grid-column:1/-1;margin-top:4px;font-weight:600">Cost model v2: size factor and site adders (estimates)</span>`);
   P.forEach(([lab, path, step], i) => A.push(`<span>${lab}</span><input type="number" step="${step}" min="0" data-cm="${i}" value="${CM[path[0]][path[1]]}">`));
   A.push(`<span style="grid-column:1/-1;margin-top:4px;font-weight:600">Strategy settings</span>`);
   A.push(`<span>Open-land value ($/acre, Optimal)</span><input type="number" step="25000" min="0" id="landValue" value="${S.landValuePerAcre}">`);
@@ -227,8 +227,8 @@
       t("Sites", String(m.T.sites), [["roof", "buildings"], ["garage top", "garages"], ["parking", "lots"], ["open land", "tracts"]]
         .filter(([k]) => m.by[k]).map(([k, n]) => `${m.by[k].sites} ${n}`).join(" · ")),
       t("New land, ha", fmt(m.T.newLand / 1e4, 1), `built area ${fmt(m.T.area / 1e4, 1)} ha`),
-      t("Capex, $M", fmt(m.T.capex / 1e6, 0), "placeholder $/W"),
-      t("LCOE, ¢/kWh", fmt(100 * m.lcoe, 1), `${fmt(100 * m.lcoeItc, 1)} with 30 % ITC`),
+      t("Capex, $M", fmt(m.T.capex / 1e6, 0), "2026 $, before incentives"),
+      t("LCOE, ¢/kWh", fmt(100 * m.lcoe, 1), `${fmt(100 * m.lcoeItc, 1)} with 30 % ITC (ends after 2027)`),
       t("Simple payback, yr", fmt(m.payback10, 0), `at 10 ¢/kWh · ${fmt(m.payback56, 0)} at 5.6 ¢`),
     ].join("");
   }

@@ -20,7 +20,7 @@ Portfolios (targets: 5 % and 10 % of FY2026 campus use, central 650 GWh):
 Each portfolio: MWdc, GWh, % campus, new land, capex, LCOE, payback; and hour-by-hour vs the campus
 load minus CHP (09_campus_balance, central, cooling shape): used on campus, exported, peak MWac.
 Costs: cost model v2 (scripts/costs.py): base $/W x economies of scale + site adders (height, re-roof,
-garage structure, interconnection, site prep); all placeholders in config/sam_defaults.json -> costs.
+garage structure, interconnection, site prep); values and sources in config/sam_defaults.json -> costs.
 
 Outputs: outputs/<v>/portfolios/summary.csv, sites_<portfolio>.csv, site_options.csv, open_land_policy.csv
 """

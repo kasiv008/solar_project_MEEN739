@@ -40,6 +40,6 @@ for ax, (name, title) in zip(axs, SHOW):
                  f"{s.lcoe_c_kwh:.1f} ¢/kWh", loc="left", fontsize=10, color="#0b0b0b")
     ax.set_axis_off()
 fig.legend(handles=[Patch(color=c, label=l) for l, c in COL.items()], loc="lower center", ncol=4, frameon=False)
-fig.text(0.01, 0.01, "Placeholder costs (NREL/LBNL benchmarks); FY2026 campus use 650 GWh; 2025 LiDAR inventory.",
+fig.text(0.01, 0.01, f"Costs: public benchmarks (DOE, Berkeley Lab), 2026 $, no tax credit; FY2026 campus use 650 GWh; {V['name']} LiDAR inventory.",
          fontsize=8, color="#52514e")
 fig.tight_layout(rect=(0, 0.06, 1, 0.97)); fig.savefig(PD / "fig_portfolio_maps.png", dpi=160)

@@ -3,7 +3,7 @@ mirrors it - keep the two in sync).
 
   capex = kWdc * 1000 * base_usd_per_w[cost_key] * size_factor   + adders
   size_factor = clip((kWdc / ref_kwdc[cost_key]) ** -exponent, lo, hi)      economies of scale
-  adders (all PLACEHOLDERS in config/sam_defaults.json -> costs.model):
+  adders (engineering allowances in config/sam_defaults.json -> costs.model, checked in total against real projects):
     height   roofs / garages : kWdc*1000 * usd_per_w_per_m * max(height - free_m, 0)     crane, access
     reroof   roofs           : kWdc*1000 * usd_per_w  if building age >= age_yr          roof R&R in life
     garage   garage tops     : kWdc*1000 * usd_per_w                                      structural
@@ -42,7 +42,7 @@ def capex_breakdown(cost_key, land_type, kwdc, land_m2, height_m, age_yr, dist_m
 
 
 DEFAULT_MODEL = {
-    "_status": "PLACEHOLDERS - plausible orders of magnitude, not from a cited source; replace with the team's cost table",
+    "_status": "Engineering allowances, not individually benchmarked; checked in total (config/sam_defaults.json -> costs._evidence)",
     "scale": {"exponent": 0.10, "min_factor": 0.85, "max_factor": 1.6,
               "ref_kwdc": {"roof": 500, "roof_east_west": 500, "carport": 500, "garage_canopy": 1000,
                            "ground_fixed": 5000, "ground_tracker": 5000},

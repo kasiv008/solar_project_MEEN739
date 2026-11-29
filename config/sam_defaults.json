@@ -100,22 +100,78 @@
     "_note": "PySAM 7 ignores shading_azal / shading_diff unless these enable flags are set to 1 (verified: losses then match the inventory's own TMY estimate within 0.2 pp)."
   },
   "costs": {
-    "_status": "PLACEHOLDERS from Team4_SAM_Inputs 'Economics' (NREL Q1 2023 / LBNL 2025 benchmarks) - Felipe to replace",
+    "_status": "Benchmarked Nov 2026 against public cost data (see _evidence and Team4_Cost_Basis.xlsx). 2026 US dollars, before incentives. Replaces the v2 placeholders.",
     "installed_usd_per_wdc": {
-      "roof": 1.9,
+      "roof": 2.05,
       "carport": 2.8,
       "ground_fixed": 1.45,
       "ground_tracker": 1.6,
-      "roof_east_west": 1.9,
+      "roof_east_west": 2.05,
       "garage_canopy": 2.8
     },
     "om_usd_per_kwdc_yr": {
-      "roof": 18,
-      "carport": 20,
+      "roof": 30,
+      "carport": 30,
       "ground_fixed": 15,
       "ground_tracker": 17,
-      "garage_canopy": 20,
-      "roof_east_west": 18
+      "garage_canopy": 30,
+      "roof_east_west": 30
+    },
+    "_evidence": {
+      "_how_to_read": "base $/W applies at the reference size in model.scale.ref_kwdc; the size factor and site adders are added on top. 'All-in' below means base x size factor + adders, as the model computes it.",
+      "roof": "2.05 at 500 kW = midpoint of two anchors converted to 2026 $ and to the model's 500 kW reference: (a) DOE 2025Q1 benchmark, 250 kW school rooftop with domestic content, 1.98 $/Wdc in 2024 $ -> 1.85; (b) Berkeley Lab median paid price for host-owned non-residential systems over 100 kW, 2.4 $/Wdc for 2024 installs, flat in 2025 -> 2.26 (both raised 5 % to 2026 $ and treated as 250 kW systems). v2 used 1.90. Model all-in for Portfolio A (71 roofs, 49 MWdc): 2.14 $/W. Real programs: San Antonio 12.6 MW at 42 sites for 30.8 M$ (2.4 $/W, 23 sites are parking canopies); University of Michigan 25 MW on roofs and parking decks for 70.85 M$ (2.8 $/W).",
+      "carport_and_garage_canopy": "2.80 base kept. With the size factor and adders the 96 lots average 3.47 $/W all-in, inside the real range of 2.8 to 4.0 $/W: Texas inland T-frame canopies 2.80 to 3.50, large commercial 2.75 to 3.50 (installer planning ranges, 2026); Massachusetts SMART program average 4.01 $/W over 228 canopy projects (DOER, Apr 2025).",
+      "ground": "1.45 fixed / 1.60 tracker at 5 MW kept. Model all-in, 800 m from a substation: about 1.40 fixed / 1.55 tracker at 12 MW, 1.72 fixed at 3 MW, 1.44 tracker at 22 MW. Berkeley Lab Utility-Scale Solar 2026 (projects online in 2025): 1.65 $/Wdc for 5-20 MW, 1.54 for 20-100 MW, ERCOT average over all sizes 1.13 (cheapest region). NREL Q1 2023: 3 MW fixed ground-mount 1.76 $/Wdc (2022 $).",
+      "om": "roof and canopies 30 $/kWdc-yr = midpoint of NREL ATB 2025 commercial (20) and DOE 2025Q1 commercial benchmark (40; cleaning, inspection, repairs, component replacement, insurance, management). v2 used 18 and 20. Ground 15 / 17 kept: DOE 2025Q1 utility benchmark is 20 including land lease and property tax, which TAMU does not pay; Berkeley Lab median narrow-scope O&M is about 11 $/kWac-yr.",
+      "scenarios": {
+        "low": {
+          "installed_usd_per_wdc": {
+            "roof": 1.85,
+            "roof_east_west": 1.85,
+            "carport": 2.4,
+            "garage_canopy": 2.4,
+            "ground_fixed": 1.3,
+            "ground_tracker": 1.42
+          },
+          "om_usd_per_kwdc_yr": {
+            "roof": 20,
+            "roof_east_west": 20,
+            "carport": 20,
+            "garage_canopy": 20,
+            "ground_fixed": 12,
+            "ground_tracker": 14
+          }
+        },
+        "high": {
+          "installed_usd_per_wdc": {
+            "roof": 2.25,
+            "roof_east_west": 2.25,
+            "carport": 3.3,
+            "garage_canopy": 3.3,
+            "ground_fixed": 1.7,
+            "ground_tracker": 1.85
+          },
+          "om_usd_per_kwdc_yr": {
+            "roof": 40,
+            "roof_east_west": 40,
+            "carport": 40,
+            "garage_canopy": 40,
+            "ground_fixed": 20,
+            "ground_tracker": 22
+          }
+        },
+        "_note": "not read by the pipeline; copy a set into installed_usd_per_wdc / om_usd_per_kwdc_yr to run it"
+      },
+      "sources": [
+        "DOE Solar Photovoltaic System Cost Benchmarks, 2025Q1 (2024 $), https://www.energy.gov/eere/solar/solar-photovoltaic-system-cost-benchmarks",
+        "Berkeley Lab, U.S. Distributed Solar and Storage 2025 Data Update, https://emp.lbl.gov/sites/default/files/2025-10/Distributed%20Solar%20%26%20Storage-2025%20Data%20Update.pdf",
+        "Berkeley Lab, U.S. Utility-Scale Solar 2026 Edition, https://eta-publications.lbl.gov/sites/default/files/2026-10/utility_scale_solar_2026_edition_slides.pdf",
+        "SEIA / Wood Mackenzie, US Solar Market Insight Q3 2026 (Q2 2026 prices: commercial 1.77, utility fixed 0.95, tracker 1.06 $/Wdc)",
+        "NREL Annual Technology Baseline 2025, commercial PV, https://atb.nlr.gov/electricity/2025/commercial_pv",
+        "Massachusetts DOER, Solar Canopy Working Group slides, 18 Apr 2025, https://www.mass.gov/doc/solar-canopy-working-group-doer-incentive-slides/download",
+        "City of San Antonio municipal solar program, https://sanantonioreport.org/san-antonio-city-council-on-site-solar-project-climate-action-plan/",
+        "University of Michigan Regents, On Campus Solar Installation, May 2024, https://regents.umich.edu/files/meetings/05-24/2024-05-IX-31.pdf"
+      ]
     },
     "cost_drivers_carried_per_site": [
       "archetype / mount / structure",
@@ -135,10 +191,12 @@
         "ues_rate_fy27": 0.1
       },
       "itc_sensitivity": 0.3,
-      "_source": "Team4_SAM_Inputs 'Economics': LCOE = (capex x CRF + O&M) / (yield x 0.956); 6 %, 25 yr"
+      "_source": "LCOE = (capex x CRF + O&M) / (yield x 0.956); 6 %, 25 yr (course method). Public-university debt is cheaper: at 4 % the CRF is 0.0640 and every LCOE falls about 15 %.",
+      "_price_note": "base_purchase_fy23 = 27,244,333 $ / 486,082,454 kWh (TAMU Tex. Gov. Code 2265 report, FY2023). ues_rate_fy27 = UES internal electricity rate charged to campus units (0.094 in FY2026, 0.100 in FY2027); it is not the cost TAMU avoids. For comparison, PPAs of utility-scale solar projects that came online in 2025 average 34 $/MWh (Berkeley Lab).",
+      "_itc_note": "itc_sensitivity is no longer a planning case. Under the 2025 budget law (OBBBA) solar had to begin construction by 4 Jul 2026 or be placed in service by 31 Dec 2027 to earn the credit; direct pay for tax-exempt owners remains but needs domestic content for projects of 1 MW and larger that begin construction after 2025. Use the no-credit LCOE as the headline."
     },
     "model": {
-      "_status": "PLACEHOLDERS - plausible orders of magnitude, not from a cited source; replace with the team's cost table",
+      "_status": "Engineering allowances, not individually benchmarked. Checked in total: with them the model's all-in $/W for roofs, parking canopies and open land falls inside the real-world range (see _evidence).",
       "scale": {
         "exponent": 0.1,
         "min_factor": 0.85,
@@ -173,7 +231,7 @@
         "mv_fixed_usd": 150000,
         "mv_usd_per_m": 400,
         "default_dist_m": 800,
-        "_note": "small sites tie into a nearby building service; larger ones need a pad-mount transformer + switchgear on the 12.47 kV loop and medium-voltage ductbank (distance to the nearest TAMU substation as proxy)"
+        "_note": "small sites tie into a nearby building service; larger ones need a pad-mount transformer + switchgear on the 12.47 kV loop and medium-voltage ductbank (distance to the nearest TAMU substation as proxy). Known artifact: the jump at lv_max_kwdc makes a 300 kW lot cost about 1.2 $/W more than a 200 kW lot when the substation is 800 m away; a campus lot would more likely tie into the nearest 12.5 kV loop than run to the substation."
       },
       "siteprep": {
         "usd_per_m2": 4.0,
