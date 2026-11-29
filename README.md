@@ -131,6 +131,36 @@ external dependencies: Leaflet and Chart.js are vendored, and the basemap is our
 `scripts/12_build_webapp.py` writes `webapp/data/`, which is not in git and is rebuilt by `run_all.sh` / `run_all.py`.
 Settings can go in the URL, e.g. `http://localhost:8000/#strategy=optimal&target=20&vintage=2017`.
 
+## Claude harness (`harness/`)
+An MCP server, `solar-repo`, lets Claude plan portfolios from a plain-language request ("10 % without open
+land, only sites over 300 kWdc, export under 5 %"). The slider stays the default; this answers requests the
+slider's settings cannot express.
+
+| Tool | What it does |
+|---|---|
+| `campus_context` | campus use, targets, costs, site counts, design names, data paths |
+| `query_sites` / `get_site` | candidates filtered and sorted by energy, cost, size, height, age, distance |
+| `run_strategy` | the slider's portfolios (least land / least cost / optimal) as baselines |
+| `evaluate_portfolio` | score any set of (site, design, fraction) |
+| `submit_portfolio` | the answer: writes `webapp/data/claude_selection.json` (and `claude_history/`) for the web app |
+
+`harness/solar_model.py` ports `webapp/model.js` and reuses `scripts/costs.py`, so Claude's numbers equal the
+page's. Its tests check that it reproduces the pipeline's A / B / B1 / B0 portfolios for both vintages, and run
+every tool over stdio: `python -m pytest harness/tests -q`. Claude may also write helper scripts in
+`harness/scratch/` (not in git) and score their output with `evaluate_portfolio`.
+
+Set it up once per machine, in Claude Code, with the `solar` env's Python:
+```bash
+pip install "mcp>=2.3"     # in the solar env (already in environment.yml)
+claude mcp add solar-repo -- <path to envs/solar/python> <path to repo>/harness/mcp_server.py
+claude mcp list            # solar-repo: ✔ Connected
+```
+Then ask in Claude Code, e.g. *"Using solar-repo, supply 10 % of campus use without open land, only sites of
+at least 300 kWdc, cheapest first, export under 5 %; submit it."* Non-interactive:
+`claude -p "<request>" --allowedTools mcp__solar-repo`. A test run of that request (Sonnet, 16 turns,
+about 2 min, $0.69) gave 76 sites at 15.50 ¢/kWh, vs 104 sites at 15.41 ¢/kWh for the slider's
+least cost without open land.
+
 ## Pipeline
 
 | Step | Script | What it does | Main output |

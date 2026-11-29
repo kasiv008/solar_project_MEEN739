@@ -27,5 +27,7 @@ dependencies:
   - pip:
       - nrel-pysam>=7.1
       - pvlib>=0.16
+      - mcp>=2.3          # harness/: MCP server for Claude
+      - pytest
 variables:
   PYTHONNOUSERSITE: "1"   # ignore packages in ~/.local so the env stays isolated

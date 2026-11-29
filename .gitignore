@@ -27,5 +27,8 @@ __pycache__/
 .idea/
 .DS_Store
 
-# web app data (rebuilt by scripts/12_build_webapp.py)
+# Claude's helper scripts (harness/mcp_server.py)
+/harness/scratch/
+
+# web app data (rebuilt by scripts/12_build_webapp.py; also holds Claude's claude_selection.json)
 /webapp/data/
