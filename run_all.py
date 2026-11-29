@@ -37,9 +37,15 @@ def child_env() -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("vintages", nargs="*", default=["2017", "2025"], choices=["2017", "2025"])
+    # No argparse `choices` here: on older Pythons a nargs="*" positional checks its default list
+    # (or the empty list) against `choices` as one value and rejects it, so validate by hand.
+    ap.add_argument("vintages", nargs="*", metavar="{2017,2025}", help="LiDAR vintages (default: both)")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
+    bad = [v for v in a.vintages if v not in ("2017", "2025")]
+    if bad:
+        ap.error(f"invalid vintage(s) {', '.join(bad)} (choose from 2017, 2025)")
+    a.vintages = a.vintages or ["2017", "2025"]
     env, t0 = child_env(), time.time()
 
     def run(script: str, *args: str) -> None:
