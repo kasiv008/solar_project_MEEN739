@@ -121,6 +121,22 @@
              payback56: payback(price.base_purchase_fy23), payback10: payback(price.ues_rate_fy27) };
   }
 
+  // an explicit portfolio (e.g. Claude's): [{site_id, design, frac}] -> the same shape as select()
+  function fromPicks(sites, picks, s, C) {
+    const idx = new Map(sites.map(x => [x.id, x]));
+    const prof = new Float64Array(HOURS), chosen = [], missing = [];
+    for (const p of picks) {
+      const site = idx.get(p.site_id), opt = site && site.options.find(o => o.design === p.design);
+      if (!opt) { missing.push(p.site_id); continue; }
+      const frac = p.frac == null ? 1 : p.frac;
+      addProfile(prof, C.shapes[opt.shape], opt.kwh * frac, C.shape_scale);
+      chosen.push({ site, opt, m: metrics(opt, s, C, site), frac });
+    }
+    const tot = chosen.reduce((a, c) => a + c.opt.kwh * c.frac, 0);
+    return { chosen, prof, load: C.residual_load_mw[s.scenario], target: tot, reached: tot, gridCapped: false,
+             campus: C.campus_gwh[s.scenario], missing };
+  }
+
   // largest % reachable with the current settings (all candidates; optimal respects the grid cap)
   function maxPct(sites, s, C) {
     const big = { ...s, targetPct: 1000 };
@@ -144,5 +160,5 @@
     return { lands, load };
   }
 
-  root.Model = { select, summarize, maxPct, typicalDay, metrics, capexBreakdown, LAND_ORDER };
+  root.Model = { select, fromPicks, summarize, maxPct, typicalDay, metrics, capexBreakdown, LAND_ORDER };
 })(typeof window !== "undefined" ? window : globalThis);

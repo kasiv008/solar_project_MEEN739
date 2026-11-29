@@ -12,6 +12,7 @@ from __future__ import annotations
 import contextlib
 import datetime as dt
 import json
+import math
 import os
 import re
 import sys
@@ -113,7 +114,9 @@ def campus_context(vintage: Vintage = "2025") -> dict:
                    parking_csv=str(sm.ROOT / f"outputs/{vintage}/parking_lots.csv"),
                    open_land_csv=str(sm.ROOT / f"outputs/{vintage}/open_land.csv"),
                    scratch_dir=str(SCRATCH), python=sys.executable),
-        coordinates=f"site geometry in sites_json is metres in a local frame of the campus tile {C['tile']}",
+        coordinates=(f"x_m / y_m in query_sites and get_site are the site's centre in metres (x east, y north) in the "
+                     f"campus tile {C['tile']}; distance between sites = hypot(dx, dy). query_sites can filter to a "
+                     f"radius around a point (near_x_m, near_y_m, within_m). Outlines: 'geom' in sites_json, same frame."),
     )
 
 
@@ -122,16 +125,23 @@ def query_sites(vintage: Vintage = "2025", land: list[Land] | None = None, desig
                 name_contains: str | None = None, include_polo: bool = True,
                 min_kwdc: float | None = None, max_kwdc: float | None = None,
                 max_lcoe_c_kwh: float | None = None, max_height_m: float | None = None,
+                near_x_m: float | None = None, near_y_m: float | None = None, within_m: float | None = None,
                 sort_by: SortKey = "lcoe_c_kwh", descending: bool = False, best_design_only: bool = True,
                 limit: int = Field(25, ge=1, le=500), offset: int = 0,
                 scenario: Scenario = "central", costs: CostOverrides | None = None) -> dict:
-    """List candidate sites with energy and cost per design option, filtered and sorted.
+    """List candidate sites with energy, cost and position (x_m, y_m) per design option, filtered and sorted.
+    near_x_m / near_y_m / within_m keep sites whose centre is within within_m metres of that point.
     best_design_only keeps one row per site: the option that ranks first by sort_by."""
     s = _settings(scenario, costs)
+    near = None not in (near_x_m, near_y_m, within_m)
     rows = []
     for site in sm.sites(vintage):
         if land and site["land"] not in land:
             continue
+        if near:
+            x, y = sm.centroid(site)
+            if math.hypot(x - near_x_m, y - near_y_m) > within_m:
+                continue
         if site["polo"] and not include_polo:
             continue
         if name_contains and name_contains.lower() not in site["name"].lower():
@@ -226,7 +236,8 @@ def submit_portfolio(title: str, rationale: str, sites: list[SitePick], prompt: 
     stamp = re.sub(r"[^0-9]", "", rec["created"])
     (HISTORY / f"{stamp}_{re.sub(r'[^a-z0-9]+', '_', title.lower()).strip('_')[:40]}.json").write_text(text)
     return dict(saved=str(SELECTION), summary=summary,
-                view="open the web app (python -m http.server 8000 --bind 127.0.0.1 -d webapp) and pick 'Claude'")
+                view="the web app shows it: harness/web_server.py, then 'Show last suggestion' "
+                     "(or http://localhost:8000/#claude=last)")
 
 
 if __name__ == "__main__":

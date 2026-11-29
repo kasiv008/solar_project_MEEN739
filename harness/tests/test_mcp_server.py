@@ -37,7 +37,14 @@ def test_stdio_roundtrip(tmp_path):
             assert len(q["rows"]) == 3 and q["rows"][0]["mwh_yr"] >= q["rows"][1]["mwh_yr"]
             assert all(r["land"] == "parking" for r in q["rows"])
 
-            site = data(await c.call_tool("get_site", {"site_id": q["rows"][0]["site_id"]}))
+            top = q["rows"][0]
+            near = data(await c.call_tool("query_sites", {"near_x_m": top["x_m"], "near_y_m": top["y_m"],
+                                                          "within_m": 400, "limit": 500}))
+            assert top["site_id"] in {r["site_id"] for r in near["rows"]}
+            assert all(((r["x_m"] - top["x_m"]) ** 2 + (r["y_m"] - top["y_m"]) ** 2) ** 0.5 <= 401 for r in near["rows"])
+            assert 1 < near["total"] < 408
+
+            site = data(await c.call_tool("get_site", {"site_id": top["site_id"]}))
             assert site["options"] and "capex_parts_kusd" in site["options"][0]
 
             b = data(await c.call_tool("run_strategy", {"strategy": "cost", "target_pct": 10}))

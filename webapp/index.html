@@ -26,7 +26,27 @@
     </section>
 
     <aside class="panel">
-      <div class="card target">
+      <div class="card ask" id="askCard">
+        <div class="row between"><span class="label">Ask Claude</span><span class="hint small" id="askState"></span></div>
+        <textarea id="prompt" rows="3" maxlength="4000"
+          placeholder="e.g. 10 % of campus use without open land, only sites over 300 kWdc, export under 5 %"></textarea>
+        <div class="row between">
+          <button class="primary" id="ask">Plan with Claude</button>
+          <button class="ghost" id="lastClaude" hidden>Show last suggestion</button>
+        </div>
+        <ol class="log" id="askLog" hidden></ol>
+      </div>
+
+      <div class="card claude-only" id="claudeCard">
+        <div class="row between"><span class="label">Claude's portfolio</span><button class="ghost" id="backSlider">Back to slider</button></div>
+        <h3 id="cTitle"></h3>
+        <p class="hint" id="cPrompt"></p>
+        <p class="rationale" id="cRationale"></p>
+        <p class="hint" id="cMeta"></p>
+        <p class="hint" id="cMissing" style="color:#b42318"></p>
+      </div>
+
+      <div class="card target slider-only">
         <div class="row between">
           <span class="label">Solar output target</span>
           <span class="big" id="pctLabel">10 %</span>
@@ -36,7 +56,7 @@
         <p class="hint" id="targetHint"></p>
       </div>
 
-      <div class="card">
+      <div class="card slider-only">
         <span class="label">Strategy</span>
         <div class="seg" role="tablist" id="strategy">
           <button data-v="land" class="on" title="Roofs first, then garages, parking, open land last; densest design per site">Least land</button>

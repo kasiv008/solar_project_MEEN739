@@ -259,9 +259,27 @@ def choice_row(c: Choice) -> dict:
                 lcoe_c_kwh=round(100 * c.m["lcoe"], 2))
 
 
+def centroid(site: dict) -> tuple[float, float]:
+    """Area-weighted centre of the site's outer rings, in metres in the campus tile frame (x east, y north)."""
+    ax = ay = aa = 0.0
+    for poly in site["geom"]:
+        ring = poly[0]
+        for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
+            c = x0 * y1 - x1 * y0
+            aa += c
+            ax += (x0 + x1) * c
+            ay += (y0 + y1) * c
+    if abs(aa) < 1e-9:
+        pts = [p for poly in site["geom"] for p in poly[0]]
+        return sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+    return ax / (3 * aa), ay / (3 * aa)
+
+
 def option_row(site: dict, opt: dict, m: dict) -> dict:
     d = site.get("cost") or {}
-    return dict(site_id=site["id"], name=site["name"], land=site["land"], polo=site["polo"], design=opt["design"],
+    x, y = centroid(site)
+    return dict(site_id=site["id"], name=site["name"], land=site["land"], polo=site["polo"], x_m=round(x), y_m=round(y),
+                design=opt["design"],
                 kwdc=round(opt["kwdc"], 1), mwh_yr=round(opt["kwh"] / 1e3, 1), area_m2=round(opt["area_m2"]),
                 new_land_m2=round(opt["new_land_m2"]), kwh_per_m2=round(m["kwh_per_m2"], 1),
                 capex_kusd=round(m["capex"] / 1e3, 1), usd_per_w=round(m["usd_per_w"], 3),

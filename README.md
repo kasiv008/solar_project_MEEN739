@@ -155,7 +155,22 @@ pip install "mcp>=2.3"     # in the solar env (already in environment.yml)
 claude mcp add solar-repo -- <path to envs/solar/python> <path to repo>/harness/mcp_server.py
 claude mcp list            # solar-repo: ✔ Connected
 ```
-Then ask in Claude Code, e.g. *"Using solar-repo, supply 10 % of campus use without open land, only sites of
+### Asking from the web page
+`harness/web_server.py` serves the explorer (like `./serve.sh`) and adds an **Ask Claude** box:
+```bash
+<path to envs/solar/python> harness/web_server.py --model sonnet     # http://localhost:8000
+```
+The slider stays the default. *Plan with Claude* runs Claude Code non-interactively (`claude -p`, your
+Claude login and usage) with only `solar-repo` attached, and lists each tool call while it works (the button
+cancels). Claude's portfolio then replaces the slider portfolio on the map, tiles, charts and table, with its
+explanation; *Back to slider* returns. *Show last suggestion* (or `#claude=last` in the URL) reopens the
+last one. Claude may read the repo and write and run Python scripts in `harness/scratch/` only. Options:
+`--model` (default: your Claude Code default), `--budget` (USD per request, default 2), `--port`, `--claude`
+(path to `claude`; otherwise PATH, then the VS Code extension's copy). It listens on 127.0.0.1 only and runs
+one request at a time. A request typically takes 1-3 minutes and $0.50-1 with Sonnet.
+
+### Asking from Claude Code
+Ask in Claude Code, e.g. *"Using solar-repo, supply 10 % of campus use without open land, only sites of
 at least 300 kWdc, cheapest first, export under 5 %; submit it."* Non-interactive:
 `claude -p "<request>" --allowedTools mcp__solar-repo`. A test run of that request (Sonnet, 16 turns,
 about 2 min, $0.69) gave 76 sites at 15.50 ¢/kWh, vs 104 sites at 15.41 ¢/kWh for the slider's

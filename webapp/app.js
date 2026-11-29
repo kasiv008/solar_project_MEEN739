@@ -29,6 +29,7 @@
     strategy: hash.strategy || "land", targetPct: +(hash.target || 10),
     include: { "roof": true, "garage top": true, "parking": true, "open land": true },
     polo: true, allowEastWest: true, openDesigns: { fixed: true, tracker: true },
+    mode: "slider",   // "claude" while showing Claude's portfolio
     usdPerW: { ...C.costs.usd_per_wdc }, costModel: JSON.parse(JSON.stringify(C.costs.model)), landValuePerAcre: C.land_value_usd_per_acre, minKwdc: +(hash.minkw || C.min_site_kwdc || 0), maxExport: C.max_export_frac,
   };
   const SITES = {};
@@ -133,7 +134,7 @@
   $("fx").onchange = e => { S.openDesigns.fixed = e.target.checked; update(true); };
   $("tr").onchange = e => { S.openDesigns.tracker = e.target.checked; update(true); };
   $("vintage").value = S.vintage; $("scenario").value = S.scenario;
-  $("vintage").onchange = async e => { S.vintage = e.target.value; drawSites(await sites()); update(true); };
+  $("vintage").onchange = async e => { leaveClaude(); S.vintage = e.target.value; drawSites(await sites()); update(true); };
   $("scenario").onchange = e => { S.scenario = e.target.value; update(true); };
   $("target").oninput = e => { S.targetPct = +e.target.value; schedule(); };
   $("barMetric").onchange = () => renderCharts();
@@ -170,7 +171,7 @@
 
   async function update(settingsChanged) {
     const list = await sites();
-    if (settingsChanged) {
+    if (settingsChanged && S.mode === "slider") {
       const mx = Model.maxPct(list, S, C);
       const slider = $("target");
       slider.max = Math.max(1, Math.floor(mx * 2) / 2);
@@ -189,19 +190,23 @@
       $("ticks").querySelectorAll("span").forEach(sp => sp.onclick = () => { S.targetPct = +sp.dataset.v; slider.value = S.targetPct; update(false); });
       $("strategyHint").textContent = STRATEGY_HINT[S.strategy];
     }
-    const sel = Model.select(list, S, C);
+    const sel = S.mode === "claude" ? Model.fromPicks(list, CLAUDE.sites, S, C) : Model.select(list, S, C);
     const sum = Model.summarize(sel, S, C);
     lastSel = sel; lastSum = sum;
-    $("pctLabel").textContent = `${fmt(S.targetPct, 1)} %`;
-    const gwhT = S.targetPct / 100 * sel.campus;
-    $("targetHint").textContent = sum.gwh + 0.05 < gwhT
-      ? `Reached ${fmt(sum.gwh, 1)} of ${fmt(gwhT, 1)} GWh/yr - ${sel.gridCapped ? "grid cap reached" : "no more eligible sites"}.`
-      : `${fmt(gwhT, 1)} GWh/yr of ${fmt(sel.campus, 0)} GWh campus use (FY2026, ${S.scenario}).`;
+    if (S.mode === "slider") {
+      $("pctLabel").textContent = `${fmt(S.targetPct, 1)} %`;
+      const gwhT = S.targetPct / 100 * sel.campus;
+      $("targetHint").textContent = sum.gwh + 0.05 < gwhT
+        ? `Reached ${fmt(sum.gwh, 1)} of ${fmt(gwhT, 1)} GWh/yr - ${sel.gridCapped ? "grid cap reached" : "no more eligible sites"}.`
+        : `${fmt(gwhT, 1)} GWh/yr of ${fmt(sel.campus, 0)} GWh campus use (FY2026, ${S.scenario}).`;
+    } else {
+      $("cMissing").textContent = sel.missing.length ? `${sel.missing.length} site(s) not in this data: ${sel.missing.join(", ")}` : "";
+    }
     styleMap(list, sel);
     renderTiles(sum);
     renderCharts();
     renderTable(sel);
-    document.body.dataset.result = JSON.stringify({ strategy: S.strategy, target: S.targetPct, vintage: S.vintage,
+    document.body.dataset.result = JSON.stringify({ mode: S.mode, strategy: S.strategy, target: S.targetPct, vintage: S.vintage,
       sites: sum.T.sites, buildings: (sum.by["roof"]?.sites || 0) + (sum.by["garage top"]?.sites || 0), MWdc: +(sum.T.kwdc / 1e3).toFixed(1), GWh: +sum.gwh.toFixed(1), newLandHa: +(sum.T.newLand / 1e4).toFixed(1),
       capexM: +(sum.T.capex / 1e6).toFixed(1), lcoe: +(100 * sum.lcoe).toFixed(2), exportGWh: +sum.exportGwh.toFixed(1),
       peakMW: +sum.peak.toFixed(1), maxPct: +$("target").max });
@@ -211,7 +216,7 @@
     const chosen = new Map(sel.chosen.map(c => [c.site.id, c]));
     for (const s of list) {
       const l = layers[s.id]; if (!l) continue;
-      const eligible = S.include[s.land] && (S.polo || !s.polo);
+      const eligible = S.mode === "claude" || (S.include[s.land] && (S.polo || !s.polo));
       const c = chosen.get(s.id), col = LAND[s.land].color;
       if (c) l.setStyle({ color: "#ffffff", weight: 0.7, fillColor: col, fillOpacity: 0.45 + 0.45 * c.frac, opacity: 0.95, dashArray: null });
       else if (eligible) l.setStyle({ color: "#ffffff", weight: 1, fillOpacity: 0, opacity: 0.75, dashArray: "2 2" });
@@ -282,9 +287,125 @@
       (c.opt.new_land_m2 * c.frac).toFixed(0), Math.round(c.m.capex * c.frac), c.m.usdPerW.toFixed(3), c.m.lcoe.toFixed(4)].join(",")));
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
-    a.download = `solar_${S.strategy}_${S.targetPct}pct_${S.vintage}.csv`; a.click();
+    a.download = S.mode === "claude" ? `solar_claude_${S.vintage}.csv` : `solar_${S.strategy}_${S.targetPct}pct_${S.vintage}.csv`;
+    a.click();
   }
 
+  // ---------------------------------------------------------------- Ask Claude (served by harness/web_server.py)
+  let CLAUDE = null, savedUsdPerW = null, askCtl = null;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  async function showClaude(rec, runMeta) {
+    CLAUDE = rec;
+    if (S.mode !== "claude") savedUsdPerW = { ...S.usdPerW };
+    S.mode = "claude";
+    document.body.classList.add("mode-claude");
+    const over = (rec.costs && rec.costs.usd_per_wdc) || {};
+    S.usdPerW = { ...savedUsdPerW, ...over };            // Claude's cost overrides, if it used any
+    if (rec.scenario && rec.scenario !== S.scenario) { S.scenario = rec.scenario; $("scenario").value = S.scenario; }
+    const vintageChanged = rec.vintage && rec.vintage !== S.vintage;
+    if (vintageChanged) { S.vintage = rec.vintage; $("vintage").value = S.vintage; }
+    $("cTitle").textContent = rec.title || "Claude's suggestion";
+    $("cPrompt").textContent = rec.prompt ? `"${rec.prompt}"` : "";
+    $("cRationale").textContent = rec.rationale || "";
+    $("cMeta").textContent = [`${rec.sites.length} sites`, `${rec.vintage} LiDAR`, `${rec.scenario} campus use`,
+      rec.created ? new Date(rec.created).toLocaleString() : "", runMeta || "",
+      Object.keys(over).length ? `cost overrides: ${Object.entries(over).map(([k, v]) => `${k} $${v}/W`).join(", ")}` : ""]
+      .filter(Boolean).join(" · ");
+    if (vintageChanged) drawSites(await sites());
+    await update(true);
+    map.fitBounds(B);
+  }
+
+  function leaveClaude() {
+    if (S.mode !== "claude") return;
+    S.mode = "slider";
+    if (savedUsdPerW) S.usdPerW = savedUsdPerW;
+    document.body.classList.remove("mode-claude");
+  }
+  $("backSlider").onclick = () => { leaveClaude(); update(true); };
+
+  const logEl = $("askLog");
+  function log(html, cls) {
+    const li = document.createElement("li");
+    if (cls) li.className = cls;
+    li.innerHTML = html;
+    logEl.appendChild(li); logEl.hidden = false; logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  async function loadLast() {
+    try {
+      const r = await fetch("data/claude_selection.json", { cache: "no-store" });
+      if (!r.ok) return;
+      const rec = await r.json();
+      $("lastClaude").hidden = false;
+      $("lastClaude").onclick = () => showClaude(rec);
+      return rec;
+    } catch { return null; /* no suggestion yet */ }
+  }
+
+  async function ask() {
+    if (askCtl) { askCtl.abort(); return; }                // the button reads "Cancel" while working
+    const prompt = $("prompt").value.trim();
+    if (!prompt) { $("prompt").focus(); return; }
+    logEl.innerHTML = "";
+    askCtl = new AbortController();
+    $("ask").textContent = "Cancel";
+    const t0 = Date.now();
+    const tick = setInterval(() => { $("askState").textContent = `working… ${Math.round((Date.now() - t0) / 1000)} s`; }, 1000);
+    try {
+      const r = await fetch("api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, signal: askCtl.signal,
+        body: JSON.stringify({ prompt, vintage: S.vintage, scenario: S.scenario }) });
+      if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || `HTTP ${r.status}`); }
+      const reader = r.body.getReader(), dec = new TextDecoder();
+      let buf = "", done = null;
+      for (;;) {
+        const { value, done: end } = await reader.read();
+        if (end) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+          if (!line) continue;
+          const ev = JSON.parse(line);
+          if (ev.kind === "start") log(`started (model: ${esc(ev.model)})`);
+          else if (ev.kind === "tool") log(`<b>${esc(ev.name)}</b> ${esc(ev.detail || "")}`);
+          else if (ev.kind === "text") log(esc(ev.text.length > 220 ? ev.text.slice(0, 219) + "…" : ev.text), "say");
+          else if (ev.kind === "error") throw new Error(ev.message);
+          else if (ev.kind === "done") done = ev;
+        }
+      }
+      if (!done) throw new Error("the connection closed before Claude finished");
+      const meta = `${done.turns ?? "?"} turns, ${done.seconds} s` + (done.cost_usd != null ? `, $${done.cost_usd.toFixed(2)}` : "");
+      if (!done.ok) throw new Error(done.result || "Claude stopped with an error");
+      if (!done.selection) {
+        log(`finished without submitting a portfolio (${meta}): ${esc(done.result)}`, "err");
+      } else {
+        if (done.result) done.selection.rationale = done.result;   // Claude's closing summary
+        log(`done (${meta})`);
+        await showClaude(done.selection, meta);
+        loadLast();
+      }
+    } catch (e) {
+      log(e.name === "AbortError" ? "cancelled" : esc(e.message), "err");
+    } finally {
+      clearInterval(tick); askCtl = null;
+      $("ask").textContent = "Plan with Claude"; $("askState").textContent = "";
+    }
+  }
+
+  $("ask").onclick = ask;
+  $("prompt").onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) ask(); };
+  fetch("api/status").then(r => r.ok ? r.json() : Promise.reject()).then(st => {
+    if (!st.claude) throw new Error();
+    $("askState").textContent = `model: ${st.model}`;
+  }).catch(() => {
+    $("ask").disabled = true;
+    $("askState").textContent = "start harness/web_server.py to ask";
+  });
+  const last = await loadLast();
+
   drawSites(await sites());
-  update(true);
+  if (hash.claude === "last" && last) showClaude(last);   // #claude=last opens the last suggestion
+  else update(true);
 })();

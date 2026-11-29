@@ -59,6 +59,21 @@ th { position: sticky; top: 0; background: var(--card); color: var(--ink2); font
 td:nth-child(n+4), th:nth-child(n+4) { text-align: right; }
 tr:hover td { background: #f5f4f1; cursor: pointer; }
 button.ghost { border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 3px 8px; font: inherit; font-size: 12px; cursor: pointer; }
+/* Ask Claude: slider mode is the default; body.mode-claude swaps the slider cards for Claude's card */
+.claude-only { display: none; }
+body.mode-claude .claude-only { display: block; }
+body.mode-claude .slider-only { display: none; }
+body.mode-claude #claudeCard { border-color: var(--accent); }
+textarea { width: 100%; margin: 6px 0; font: inherit; font-size: 13px; padding: 6px 8px; resize: vertical;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); }
+button.primary { border: 0; background: var(--accent); color: #fff; border-radius: 6px; padding: 5px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+button.primary:disabled { opacity: .55; cursor: default; }
+.hint.small { margin: 0; font-size: 11px; }
+.log { margin: 8px 0 0; padding-left: 18px; max-height: 160px; overflow-y: auto; font-size: 11px; color: var(--ink2); }
+.log li { margin: 1px 0; overflow-wrap: anywhere; } .log li b { color: var(--ink); font-weight: 600; }
+.log li.err { color: #b42318; } .log li.say { color: var(--ink); }
+#claudeCard h3 { margin: 6px 0 2px; font-size: 15px; color: var(--accent); }
+.rationale { margin: 6px 0 0; font-size: 13px; white-space: pre-wrap; }
 .foot { color: var(--ink3); font-size: 11px; margin: 4px 2px 12px; }
 .leaflet-popup-content { font-size: 12px; } .leaflet-popup-content b { color: var(--accent); }
 .leaflet-popup-content table td { border: 0; padding: 1px 6px 1px 0; }
